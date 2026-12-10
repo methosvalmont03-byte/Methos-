@@ -19,6 +19,11 @@ import java.io.File
  *  - au moins 10 minutes d'apprentissage au total
  *  - au moins 5 zones différentes touchées à l'écran
  *
+ * Le voyant compte la session en cours EN DIRECT : avant, les
+ * chiffres d'une session n'étaient ajoutés aux totaux qu'au
+ * moment où on appuyait sur « Arrêter », donc le pourcentage
+ * restait figé pendant qu'on jouait.
+ *
  * Tant qu'une condition manque, le voyant est rouge et l'écran dit
  * exactement ce qu'il manque, en français simple.
  */
@@ -115,31 +120,49 @@ object AutonomyReadiness {
         }
     }
 
-    /** Calcule le statut du voyant à partir des totaux cumulés. */
+    /**
+     * Calcule le statut du voyant à partir des totaux cumulés,
+     * PLUS la session en cours en direct (quand on est en train
+     * d'apprendre). Sans ça, le pourcentage ne bougeait qu'au
+     * moment où on appuyait sur « Arrêter ».
+     * Pas de double comptage : dès que la session s'arrête, ses
+     * chiffres passent dans totals.json et la part « en direct »
+     * retombe à zéro (isRecording = false).
+     */
     fun status(context: Context): Status {
         val t = loadTotals(context)
+        val liveFrames = if (LearningRecorder.isRecording) LearningRecorder.sessionFrameCount else 0
+        val liveActions = if (LearningRecorder.isRecording) LearningRecorder.actionCount else 0
+        val liveSequences = if (LearningRecorder.isRecording) LearningRecorder.sequenceCount() else 0
+        val liveDuration = if (LearningRecorder.isRecording) LearningRecorder.currentDurationSeconds() else 0L
+        val liveZones = if (LearningRecorder.isRecording) LearningRecorder.liveZones() else emptySet()
+        val frames = t.frames + liveFrames
+        val actions = t.actions + liveActions
+        val sequences = t.sequences + liveSequences
+        val durationSeconds = t.durationSeconds + liveDuration
+        val zones = (t.zones + liveZones).size
         val criteria = listOf(
-            Criterion("captures gardées", t.frames, TARGET_FRAMES),
-            Criterion("actions", t.actions, TARGET_ACTIONS),
-            Criterion("séquences avant → après", t.sequences, TARGET_SEQUENCES),
+            Criterion("captures gardées", frames, TARGET_FRAMES),
+            Criterion("actions", actions, TARGET_ACTIONS),
+            Criterion("séquences avant → après", sequences, TARGET_SEQUENCES),
             Criterion(
                 "minutes d'apprentissage",
-                (t.durationSeconds / 60).toInt(),
+                (durationSeconds / 60).toInt(),
                 (TARGET_DURATION_SECONDS / 60).toInt()
             ),
-            Criterion("zones différentes touchées", t.zones.size, TARGET_ZONES)
+            Criterion("zones différentes touchées", zones, TARGET_ZONES)
         )
         val done = criteria.count { it.done }
         return Status(
             ready = done == criteria.size,
             percent = done * 100 / criteria.size,
             criteria = criteria,
-            totalFrames = t.frames,
-            totalActions = t.actions,
-            totalSequences = t.sequences,
-            totalDurationSeconds = t.durationSeconds,
+            totalFrames = frames,
+            totalActions = actions,
+            totalSequences = sequences,
+            totalDurationSeconds = durationSeconds,
             totalSessions = t.sessions,
-            totalZones = t.zones.size
+            totalZones = zones
         )
     }
 }

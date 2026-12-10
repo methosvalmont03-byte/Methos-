@@ -223,6 +223,20 @@ object LearningRecorder {
     fun sequenceCount(): Int = frames.count { it.actionBefore != null }
 
     /**
+     * Zones distinctes touchées pendant la session en cours
+     * (cases de 200 px, même découpage que le résumé) : sert à
+     * faire bouger le voyant en direct, sans attendre l'arrêt.
+     */
+    @Synchronized
+    fun liveZones(): Set<String> = actions.mapNotNull { action ->
+        when (action) {
+            is GameAction.Tap -> "x≈${(action.x / 200).toInt() * 200}, y≈${(action.y / 200).toInt() * 200}"
+            is GameAction.Swipe -> "x≈${(action.x1 / 200).toInt() * 200}, y≈${(action.y1 / 200).toInt() * 200}"
+            is GameAction.Pause -> null
+        }
+    }.toSet()
+
+    /**
      * Arrête la session, écrit session_summary.json dans le dossier
      * de la session et retourne ce dossier (null si aucune session).
      */
