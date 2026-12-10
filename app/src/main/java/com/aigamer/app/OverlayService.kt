@@ -3,6 +3,7 @@ package com.aigamer.app
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Build
@@ -67,10 +68,23 @@ class OverlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Notification obligatoire pour un service au premier plan.
-        startForeground(
-            Notifs.NOTIF_ID,
-            Notifs.notification(this, "AI Gamer — STOP flottant", "Touchez STOP pour tout arrêter.")
-        )
+        // Type explicite : la version à 2 arguments de
+        // startForeground n'applique pas le type déclaré dans le
+        // manifeste sur Android 14 (c'est ce qui faisait planter la
+        // capture : getMediaProjection exige un service de type
+        // mediaProjection déjà en cours). La permission
+        // FOREGROUND_SERVICE_SPECIAL_USE est déclarée dans le
+        // manifeste, comme le sous-type specialUse.
+        val notif = Notifs.notification(this, "AI Gamer — STOP flottant", "Touchez STOP pour tout arrêter.")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(
+                Notifs.NOTIF_ID,
+                notif,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
+        } else {
+            startForeground(Notifs.NOTIF_ID, notif)
+        }
         when (intent?.action) {
             ACTION_HIDE -> removeButton()
             ACTION_TOGGLE -> if (isShowing) removeButton() else addButton()

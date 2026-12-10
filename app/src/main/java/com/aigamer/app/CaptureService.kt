@@ -82,28 +82,34 @@ class CaptureService : Service() {
                 val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
                 val data = intent.getParcelableExtra<Intent>(EXTRA_RESULT_DATA)
                 if (resultCode != 0 && data != null) {
-                    // Android 14 exige que la MediaProjection existe
-                    // AVANT startForeground(type mediaProjection) :
-                    // sinon le démarrage lève une SecurityException et
-                    // l'app plante — le processus meurt, le bouton STOP
-                    // disparaît et le service « Gestes » tombe avec
-                    // lui. On crée donc la projection d'abord, puis
-                    // on passe le service au premier plan.
+                    // Ordre imposé par Android 14, prouvé par le
+                    // rapport de plantage : getMediaProjection()
+                    // exige qu'un service au premier plan de type
+                    // mediaProjection tourne DÉJÀ (« Media projections
+                    // require a foreground service of type
+                    // MEDIA_PROJECTION »). Il faut donc appeler
+                    // startForeground AVEC le type explicite en
+                    // premier — la version à 2 arguments n'applique
+                    // pas le type du manifeste sur Android 14, c'est
+                    // ce qui faisait planter l'ancienne version — puis
+                    // créer la projection.
+                    val notif = Notifs.notification(this, "AI Gamer — Capture", "Capture d'écran en cours.")
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        startForeground(
+                            Notifs.NOTIF_ID,
+                            notif,
+                            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+                        )
+                    } else {
+                        startForeground(Notifs.NOTIF_ID, notif)
+                    }
                     val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
                     val projection = manager.getMediaProjection(resultCode, data)
                     if (projection != null) {
                         mediaProjection = projection
-                        val notif = Notifs.notification(this, "AI Gamer — Capture", "Capture d'écran en cours.")
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            startForeground(
-                                Notifs.NOTIF_ID,
-                                notif,
-                                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
-                            )
-                        } else {
-                            startForeground(Notifs.NOTIF_ID, notif)
-                        }
                         startCapture(projection)
+                    } else {
+                        stopSelf()
                     }
                 }
             }
