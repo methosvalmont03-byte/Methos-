@@ -63,6 +63,20 @@ class CaptureService : Service() {
     private var imageReader: ImageReader? = null
     private var captureThread: HandlerThread? = null
 
+    /**
+     * Callback obligatoire sur Android 14 : il faut l'enregistrer
+     * avant createVirtualDisplay, sinon la capture lève
+     * « Must register a callback before starting capture ».
+     * onStop est appelé quand l'utilisateur coupe le partage depuis
+     * la barre de notification (ou quand le système coupe la
+     * projection) : on arrête proprement la capture.
+     */
+    private val projectionCallback = object : MediaProjection.Callback() {
+        override fun onStop() {
+            stopCapture()
+        }
+    }
+
     private val safetyListener = Safety.Listener { armed ->
         if (!armed) stopCapture()
     }
@@ -129,6 +143,11 @@ class CaptureService : Service() {
 
         val thread = HandlerThread("AIGamerCapture").apply { start() }
         captureThread = thread
+        // Android 14 l'exige : le callback doit être enregistré
+        // AVANT createVirtualDisplay, sinon IllegalStateException
+        // (« Must register a callback before starting capture »)
+        // et l'app plante dès que la capture démarre.
+        projection.registerCallback(projectionCallback, Handler(thread.looper))
         val reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
         imageReader = reader
         reader.setOnImageAvailableListener({ r ->
@@ -183,7 +202,10 @@ class CaptureService : Service() {
         virtualDisplay = null
         imageReader?.close()
         imageReader = null
-        mediaProjection?.stop()
+        mediaProjection?.let {
+            it.unregisterCallback(projectionCallback)
+            it.stop()
+        }
         mediaProjection = null
         captureThread?.quitSafely()
         captureThread = null

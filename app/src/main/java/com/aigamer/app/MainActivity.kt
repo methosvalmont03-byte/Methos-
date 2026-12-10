@@ -2,6 +2,8 @@ package com.aigamer.app
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -63,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -280,7 +283,7 @@ class MainActivity : ComponentActivity() {
                 // En-tête
                 Text("AI Gamer", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Text(
-                    "Étape 1 — sans IA, sans jeu  •  v1.2.1",
+                    "Étape 1 — sans IA, sans jeu  •  v1.2.2",
                     color = GreyText,
                     fontSize = 14.sp
                 )
@@ -630,6 +633,21 @@ class MainActivity : ComponentActivity() {
                                 color = GreyText,
                                 fontSize = 12.sp
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            val context = LocalContext.current
+                            OutlinedButton(
+                                onClick = {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    clipboard.setPrimaryClip(
+                                        ClipData.newPlainText("Rapport de plantage AI Gamer", lastCrash)
+                                    )
+                                    Toast.makeText(context, "Rapport copié.", Toast.LENGTH_SHORT).show()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                            ) {
+                                Text("Copier le rapport")
+                            }
                         }
                     }
                 }
