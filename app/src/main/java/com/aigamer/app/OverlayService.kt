@@ -12,12 +12,19 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.LinearLayout
 
 /**
- * Bouton STOP flottant — fonction inchangée dans la v2 :
- * gros, rouge, toujours visible par-dessus les autres apps,
- * un appui = arrêt immédiat (Safety.disarm + arrêt capture
- * et apprentissage). Le bouton reste affiché après l'appui.
+ * Boutons flottants — fonction inchangée dans la v2 :
+ * gros, rouges, toujours visibles par-dessus les autres apps.
+ *
+ * - STOP (rouge) : arrêt immédiat (Safety.disarm + arrêt
+ *   capture et apprentissage). Le bouton reste affiché après
+ *   l'appui.
+ * - Pause / Reprendre (orange / vert, sous STOP, v1.2.3) :
+ *   met l'apprentissage en pause sans tout arrêter — la capture
+ *   continue de tourner mais rien n'est enregistré tant que
+ *   c'est en pause, et la reprise est instantanée.
  */
 class OverlayService : Service() {
 
@@ -53,7 +60,9 @@ class OverlayService : Service() {
     }
 
     private var windowManager: WindowManager? = null
+    private var overlayContainer: LinearLayout? = null
     private var stopButton: Button? = null
+    private var pauseButton: Button? = null
 
     private val safetyListener = Safety.Listener {
         // Le bouton reste rouge et visible dans les deux états :
@@ -98,7 +107,7 @@ class OverlayService : Service() {
         val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         windowManager = wm
 
-        val button = Button(this).apply {
+        val stop = Button(this).apply {
             text = "STOP"
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.parseColor("#E5484D"))
@@ -111,9 +120,29 @@ class OverlayService : Service() {
                 LearningRecorder.stop(this@OverlayService)
                 CaptureService.stop(this@OverlayService)
                 Notifs.showStopped(this@OverlayService)
+                updatePauseButton()
             }
         }
-        stopButton = button
+        stopButton = stop
+
+        val pause = Button(this).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            setPadding(48, 20, 48, 20)
+            setOnClickListener {
+                LearningRecorder.setPaused(!LearningRecorder.isPaused)
+                updatePauseButton()
+            }
+        }
+        pauseButton = pause
+        updatePauseButton()
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(stop)
+            addView(pause)
+        }
+        overlayContainer = container
 
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -131,13 +160,30 @@ class OverlayService : Service() {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             y = 120
         }
-        wm.addView(button, params)
+        wm.addView(container, params)
         isShowing = true
     }
 
+    /** Met à jour le bouton pause : « Pause » orange pendant
+     *  l'apprentissage, « Reprendre » vert quand c'est en pause. */
+    private fun updatePauseButton() {
+        val button = pauseButton ?: return
+        if (LearningRecorder.isPaused) {
+            button.text = "▶ Reprendre"
+            button.setTextColor(Color.WHITE)
+            button.setBackgroundColor(Color.parseColor("#22C55E"))
+        } else {
+            button.text = "⏸ Pause"
+            button.setTextColor(Color.WHITE)
+            button.setBackgroundColor(Color.parseColor("#F59E0B"))
+        }
+    }
+
     private fun removeButton() {
-        stopButton?.let { windowManager?.removeView(it) }
+        overlayContainer?.let { windowManager?.removeView(it) }
+        overlayContainer = null
         stopButton = null
+        pauseButton = null
         isShowing = false
     }
 

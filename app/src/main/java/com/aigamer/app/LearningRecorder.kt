@@ -50,6 +50,21 @@ object LearningRecorder {
     var isRecording: Boolean = false
         private set
 
+    /**
+     * Apprentissage en pause (bouton flottant « Pause ») : la
+     * capture continue de tourner, mais rien n'est enregistré
+     * (ni captures, ni actions) tant que c'est en pause. L'app
+     * reste armée et la reprise est instantanée.
+     */
+    @Volatile
+    var isPaused: Boolean = false
+        private set
+
+    @Synchronized
+    fun setPaused(paused: Boolean) {
+        if (isRecording) isPaused = paused
+    }
+
     @Volatile
     var sessionFrameCount: Int = 0
         private set
@@ -111,6 +126,7 @@ object LearningRecorder {
         lastKeptFingerprint = null
         sessionStartMillis = System.currentTimeMillis()
         lastSavedAtMillis = 0L
+        isPaused = false
         isRecording = true
         return true
     }
@@ -123,7 +139,7 @@ object LearningRecorder {
      */
     @Synchronized
     fun recordAction(action: GameAction) {
-        if (!isRecording) return
+        if (!isRecording || isPaused) return
         actions.add(action)
         actionCount = actions.size
         frames.lastOrNull()?.actionAfter = action
@@ -137,7 +153,7 @@ object LearningRecorder {
      */
     @Synchronized
     fun saveFrame(context: Context, bitmap: Bitmap): Boolean {
-        if (!isRecording) return false
+        if (!isRecording || isPaused) return false
         val now = System.currentTimeMillis()
         if (now - lastSavedAtMillis < MIN_INTERVAL_MS) return false
         val fingerprint = fingerprint(bitmap)
@@ -214,6 +230,7 @@ object LearningRecorder {
     fun stop(context: Context? = null): File? {
         if (!isRecording) return null
         isRecording = false
+        isPaused = false
         val dir = sessionDir
         val durationSeconds = currentDurationSeconds()
         val summary = buildSummary(durationSeconds)
