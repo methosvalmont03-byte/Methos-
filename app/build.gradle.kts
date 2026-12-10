@@ -60,6 +60,14 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
+    // Nécessaire pour le thème XML : le parent
+    // Theme.Material3.Dark.NoActionBar et les attributs colorPrimary,
+    // colorPrimaryContainer, colorSecondary, colorError utilisés dans
+    // res/values/themes.xml viennent de cette bibliothèque
+    // (Material Components), pas de Compose material3. Sans elle,
+    // le build échoue sur ':app:processDebugResources' avec
+    // "Android resource linking failed".
+    implementation("com.google.android.material:material:1.12.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
