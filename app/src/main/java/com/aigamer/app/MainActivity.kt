@@ -280,7 +280,7 @@ class MainActivity : ComponentActivity() {
                 // En-tête
                 Text("AI Gamer", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Text(
-                    "Étape 1 — sans IA, sans jeu  •  v1.2",
+                    "Étape 1 — sans IA, sans jeu  •  v1.2.1",
                     color = GreyText,
                     fontSize = 14.sp
                 )
@@ -612,6 +612,24 @@ class MainActivity : ComponentActivity() {
                                     color = GreyText
                                 )
                             }
+                        }
+                        // Dernier plantage enregistré : l'erreur exacte
+                        // s'affiche ici après un redémarrage, pour qu'on
+                        // puisse la lire même quand Android ne montre
+                        // pas de rapport de plantage.
+                        val lastCrash = CrashReporter.lastCrash(this@MainActivity)
+                        if (lastCrash != null) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                "Dernier plantage :",
+                                fontWeight = FontWeight.Bold,
+                                color = Red
+                            )
+                            Text(
+                                lastCrash.take(1200),
+                                color = GreyText,
+                                fontSize = 12.sp
+                            )
                         }
                     }
                 }

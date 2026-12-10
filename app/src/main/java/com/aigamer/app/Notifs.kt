@@ -16,6 +16,14 @@ object Notifs {
     const val CHANNEL_ID = "aigamer"
     const val NOTIF_ID = 1
 
+    /**
+     * Notification du service de capture : un ID différent de
+     * NOTIF_ID. Deux services au premier plan ne doivent pas
+     * partager le même ID, sinon le second écrase la notification
+     * du premier et le système peut tuer le service restant.
+     */
+    const val CAPTURE_NOTIF_ID = 2
+
     private const val CHANNEL_NAME = "AI Gamer"
 
     fun createChannel(context: Context) {

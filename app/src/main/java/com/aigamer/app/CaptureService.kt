@@ -96,12 +96,12 @@ class CaptureService : Service() {
                     val notif = Notifs.notification(this, "AI Gamer — Capture", "Capture d'écran en cours.")
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         startForeground(
-                            Notifs.NOTIF_ID,
+                            Notifs.CAPTURE_NOTIF_ID,
                             notif,
                             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
                         )
                     } else {
-                        startForeground(Notifs.NOTIF_ID, notif)
+                        startForeground(Notifs.CAPTURE_NOTIF_ID, notif)
                     }
                     val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
                     val projection = manager.getMediaProjection(resultCode, data)
@@ -141,6 +141,10 @@ class CaptureService : Service() {
                 } else {
                     bitmap?.recycle()
                 }
+            } catch (_: Exception) {
+                // Une image illisible (tampon incomplet, format
+                // inattendu) ne doit jamais faire planter l'app :
+                // on jette simplement cette image.
             } finally {
                 image.close()
             }
