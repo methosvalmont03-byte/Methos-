@@ -12,19 +12,25 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.Button
-import android.widget.LinearLayout
 
 /**
- * Boutons flottants — fonction inchangée dans la v2 :
- * gros, rouges, toujours visibles par-dessus les autres apps.
+ * Bouton flottant Pause / Marche — v1.2.4.
  *
- * - STOP (rouge) : arrêt immédiat (Safety.disarm + arrêt
- *   capture et apprentissage). Le bouton reste affiché après
- *   l'appui.
- * - Pause / Reprendre (orange / vert, sous STOP, v1.2.3) :
- *   met l'apprentissage en pause sans tout arrêter — la capture
- *   continue de tourner mais rien n'est enregistré tant que
- *   c'est en pause, et la reprise est instantanée.
+ * Un seul bouton, par-dessus les autres apps, qui remplace le
+ * STOP (retiré à la demande de Yann) :
+ * - « Pause » (orange) pendant l'apprentissage : un appui met
+ *   l'enregistrement en pause sans tout arrêter — la capture
+ *   continue de tourner mais rien n'est enregistré, et la
+ *   reprise est instantanée.
+ * - « Marche » (vert) quand c'est en pause : un appui reprend
+ *   l'apprentissage là où il s'était arrêté.
+ *
+ * Pour arrêter complètement la session, c'est le bouton
+ * « Arrêter » (ou « STOP — tout arrêter ») dans l'appli.
+ *
+ * Le bouton est aussi un service au premier plan : tant qu'il
+ * est affiché, le processus reste en avant-plan et le téléphone
+ * (Xiaomi/HyperOS) ne peut pas tuer l'app en arrière-plan.
  */
 class OverlayService : Service() {
 
@@ -60,31 +66,16 @@ class OverlayService : Service() {
     }
 
     private var windowManager: WindowManager? = null
-    private var overlayContainer: LinearLayout? = null
-    private var stopButton: Button? = null
     private var pauseButton: Button? = null
-
-    private val safetyListener = Safety.Listener {
-        // Le bouton reste rouge et visible dans les deux états :
-        // c'est l'interrupteur d'urgence, son texte ne change pas.
-        stopButton?.text = "STOP"
-    }
-
-    override fun onCreate() {
-        super.onCreate()
-        Safety.addListener(safetyListener)
-    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Notification obligatoire pour un service au premier plan.
         // Type explicite : la version à 2 arguments de
         // startForeground n'applique pas le type déclaré dans le
-        // manifeste sur Android 14 (c'est ce qui faisait planter la
-        // capture : getMediaProjection exige un service de type
-        // mediaProjection déjà en cours). La permission
+        // manifeste sur Android 14. La permission
         // FOREGROUND_SERVICE_SPECIAL_USE est déclarée dans le
         // manifeste, comme le sous-type specialUse.
-        val notif = Notifs.notification(this, "AI Gamer — STOP flottant", "Touchez STOP pour tout arrêter.")
+        val notif = Notifs.notification(this, "AI Gamer — Pause flottante", "Touchez Pause pour mettre l'apprentissage en pause.")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 Notifs.NOTIF_ID,
@@ -107,42 +98,16 @@ class OverlayService : Service() {
         val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         windowManager = wm
 
-        val stop = Button(this).apply {
-            text = "STOP"
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#E5484D"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
-            setPadding(48, 32, 48, 32)
-            setOnClickListener {
-                // Arrêt immédiat : désarme, arrête la capture et
-                // l'apprentissage. Le bouton reste visible.
-                Safety.stopAll()
-                LearningRecorder.stop(this@OverlayService)
-                CaptureService.stop(this@OverlayService)
-                Notifs.showStopped(this@OverlayService)
-                updatePauseButton()
-            }
-        }
-        stopButton = stop
-
-        val pause = Button(this).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            setPadding(48, 20, 48, 20)
+        val button = Button(this).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            setPadding(48, 28, 48, 28)
             setOnClickListener {
                 LearningRecorder.setPaused(!LearningRecorder.isPaused)
                 updatePauseButton()
             }
         }
-        pauseButton = pause
+        pauseButton = button
         updatePauseButton()
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            addView(stop)
-            addView(pause)
-        }
-        overlayContainer = container
 
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -160,16 +125,16 @@ class OverlayService : Service() {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             y = 120
         }
-        wm.addView(container, params)
+        wm.addView(button, params)
         isShowing = true
     }
 
     /** Met à jour le bouton pause : « Pause » orange pendant
-     *  l'apprentissage, « Reprendre » vert quand c'est en pause. */
+     *  l'apprentissage, « Marche » vert quand c'est en pause. */
     private fun updatePauseButton() {
         val button = pauseButton ?: return
         if (LearningRecorder.isPaused) {
-            button.text = "▶ Reprendre"
+            button.text = "▶ Marche"
             button.setTextColor(Color.WHITE)
             button.setBackgroundColor(Color.parseColor("#22C55E"))
         } else {
@@ -180,16 +145,13 @@ class OverlayService : Service() {
     }
 
     private fun removeButton() {
-        overlayContainer?.let { windowManager?.removeView(it) }
-        overlayContainer = null
-        stopButton = null
+        pauseButton?.let { windowManager?.removeView(it) }
         pauseButton = null
         isShowing = false
     }
 
     override fun onDestroy() {
         removeButton()
-        Safety.removeListener(safetyListener)
         super.onDestroy()
     }
 

@@ -158,13 +158,13 @@ class MainActivity : ComponentActivity() {
         }
         Safety.arm()
         Notifs.showArmed(this)
-        // Le bouton STOP flottant est aussi un service au premier plan :
+        // Le bouton Pause flottant est aussi un service au premier plan :
         // tant qu'il est affiché, le processus reste en avant-plan et
         // le téléphone (Xiaomi/HyperOS) ne peut pas tuer l'app en
         // arrière-plan — sinon le service d'accessibilité « Gestes »
         // tombe en « Ce service ne fonctionne pas » dès qu'on passe
         // sur le jeu, et il faut le désactiver / réactiver pour le
-        // relancer. Armer affiche donc le STOP automatiquement.
+        // relancer. Armer affiche donc le bouton Pause automatiquement.
         OverlayService.show(this)
     }
 
@@ -243,7 +243,7 @@ class MainActivity : ComponentActivity() {
             onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
         }
 
-        // Suivre Safety en direct (bouton STOP flottant, TestPad…).
+        // Suivre Safety en direct (TestPad…).
         DisposableEffect(Unit) {
             val listener = Safety.Listener { isArmed -> armed = isArmed }
             Safety.addListener(listener)
@@ -261,7 +261,7 @@ class MainActivity : ComponentActivity() {
         val doneSteps = listOf(accessibilityOn, overlayOn, armed).count { it }
         val missingText = when {
             !accessibilityOn -> "Active le service d'accessibilité pour commencer."
-            !overlayOn -> "Autorise l'affichage par-dessus pour le bouton STOP."
+            !overlayOn -> "Autorise l'affichage par-dessus pour le bouton Pause flottant."
             !armed -> "Tout est prêt : appuie sur ARMER."
             else -> "Tout est prêt, les actions sont autorisées."
         }
@@ -283,7 +283,7 @@ class MainActivity : ComponentActivity() {
                 // En-tête
                 Text("AI Gamer", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Text(
-                    "Étape 1 — sans IA, sans jeu  •  v1.2.3",
+                    "Étape 1 — sans IA, sans jeu  •  v1.2.4",
                     color = GreyText,
                     fontSize = 14.sp
                 )
@@ -377,13 +377,13 @@ class MainActivity : ComponentActivity() {
                             number = 2,
                             done = overlayOn,
                             title = "Autoriser l'affichage par-dessus",
-                            subtitle = "Pour afficher le bouton STOP flottant."
+                            subtitle = "Pour afficher le bouton Pause flottant."
                         )
                         StepRow(
                             number = 3,
                             done = armed,
                             title = "Armer",
-                            subtitle = "Autorise les actions. STOP coupe tout."
+                            subtitle = "Autorise les actions. Le bouton STOP de l'appli coupe tout."
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
@@ -407,8 +407,8 @@ class MainActivity : ComponentActivity() {
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
                         ) {
                             Text(
-                                if (overlayShowing) "Masquer le bouton STOP flottant"
-                                else "Afficher le bouton STOP flottant"
+                                if (overlayShowing) "Masquer le bouton Pause flottant"
+                                else "Afficher le bouton Pause flottant"
                             )
                         }
                     }
