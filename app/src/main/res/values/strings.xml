@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AI Gamer</string>
+    <string name="accessibility_service_label">AI Gamer — Gestes</string>
+    <string name="accessibility_service_description">AI Gamer utilise ce service uniquement pour simuler des appuis et des glissements à l’écran, et seulement quand l’app est ARMÉE. Le bouton STOP arrête tout immédiatement.</string>
+</resources>

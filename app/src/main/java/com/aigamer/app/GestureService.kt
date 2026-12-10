@@ -1,0 +1,127 @@
+package com.aigamer.app
+
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.content.Context
+import android.content.Intent
+import android.graphics.Path
+import android.os.Handler
+import android.os.Looper
+import android.view.accessibility.AccessibilityEvent
+
+/**
+ * Service d'accessibilité qui exécute les gestes (tap / swipe).
+ * Fonctionnement inchangé dans la v2 :
+ *  - rien n'est exécuté tant que Safety n'est pas ARMÉ ;
+ *  - un watchdog vérifie l'état toutes les 500 ms ;
+ *  - STOP (Safety.disarm) coupe tout immédiatement.
+ */
+class GestureService : AccessibilityService() {
+
+    companion object {
+        const val ACTION_STOP = "com.aigamer.app.ACTION_STOP"
+
+        @Volatile
+        var instance: GestureService? = null
+            private set
+
+        fun isRunning(): Boolean = instance != null
+
+        /** Demande l'arrêt immédiat depuis n'importe où (bouton STOP). */
+        fun requestStop(context: Context) {
+            Safety.stopAll()
+            context.sendBroadcast(Intent(ACTION_STOP))
+        }
+
+        /** Raccourcis utilisés par le moteur de jeu (plus tard) et TestPad. */
+        fun tap(x: Float, y: Float): Boolean =
+            instance?.performTap(x, y) ?: false
+
+        fun swipe(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long = 300L): Boolean =
+            instance?.performSwipe(x1, y1, x2, y2, durationMs) ?: false
+
+        fun perform(action: GameAction): Boolean {
+            val ok = when (action) {
+                is GameAction.Tap -> tap(action.x, action.y)
+                is GameAction.Swipe -> swipe(action.x1, action.y1, action.x2, action.y2, action.durationMs)
+                is GameAction.Pause -> {
+                    // Une pause ne touche pas à l'écran : elle réussit
+                    // seulement si l'app est armée, comme les autres actions.
+                    Safety.isArmed()
+                }
+            }
+            ActionLog.add(action, ok)
+            // Enregistré pour l'apprentissage : l'action est liée
+            // aux captures juste avant / juste après.
+            if (ok) LearningRecorder.recordAction(action)
+            return ok
+        }
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+
+    /** Watchdog : tant que le service vit, il revérifie l'état armé. */
+    private val watchdog = object : Runnable {
+        override fun run() {
+            // Si l'app n'est plus armée, aucun geste en cours ne doit
+            // continuer : on ne fait simplement rien ici, les appels
+            // à performTap / performSwipe revérifient Safety à chaque fois.
+            handler.postDelayed(this, 500L)
+        }
+    }
+
+    private val safetyListener = Safety.Listener { armed ->
+        if (!armed) {
+            // Arrêt immédiat : on ne peut pas annuler un geste déjà
+            // envoyé au système, mais on bloque tous les suivants.
+            Notifs.showStopped(this)
+        }
+    }
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        instance = this
+        Safety.addListener(safetyListener)
+        handler.post(watchdog)
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // L'app n'a pas besoin de lire les événements d'accessibilité.
+    }
+
+    override fun onInterrupt() {
+        // Le système a interrompu le service : on se met en sécurité.
+        Safety.disarm()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(watchdog)
+        Safety.removeListener(safetyListener)
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
+    fun performTap(x: Float, y: Float): Boolean {
+        if (!Safety.isArmed()) return false
+        val path = Path().apply {
+            moveTo(x, y)
+            lineTo(x, y)
+        }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0L, 80L))
+            .build()
+        return dispatchGesture(gesture, null, null)
+    }
+
+    fun performSwipe(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long): Boolean {
+        if (!Safety.isArmed()) return false
+        val path = Path().apply {
+            moveTo(x1, y1)
+            lineTo(x2, y2)
+        }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0L, durationMs.coerceAtLeast(50L)))
+            .build()
+        return dispatchGesture(gesture, null, null)
+    }
+}

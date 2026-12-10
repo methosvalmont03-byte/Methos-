@@ -1,0 +1,57 @@
+# AI Gamer — v2 (v1.2)
+
+Refonte de l'interface et apprentissage plus rapide. Aucune nouvelle fonction IA ou jeu : c'est la même app, plus simple à utiliser.
+
+## Voyant d'autonomie — rouge / vert (nouveau, v1.2)
+
+Dans la carte « Jeu automatique », un gros voyant dit si l'IA a assez vu pour être autonome :
+- 🟢 **Vert — « IA prête à être autonome »** : les 5 conditions sont remplies.
+- 🔴 **Rouge — « IA pas encore prête »** : l'écran liste exactement ce qu'il manque, avec une barre de progression en %.
+
+Les 5 conditions (totaux cumulés sur toutes les sessions, pas seulement la dernière) :
+1. 200 captures gardées
+2. 100 actions
+3. 50 séquences « avant action → après action »
+4. 10 minutes d'apprentissage au total
+5. 5 zones différentes touchées à l'écran
+
+Les totaux sont sauvés dans `learning/totals.json` et survivent aux redémarrages de l'app. Attention : le voyant vert ne lance rien tout seul, le mode automatique reste « Bientôt » tant que le moteur de décision n'est pas prêt.
+
+## Ce qui a changé (avant → après)
+
+1. **Écran illisible → carte État claire** : un gros interrupteur ARMÉ / ARRÊTÉ (vert / rouge) et une phrase simple qui dit ce qui manque, au lieu du texte rouge en monospace.
+2. **4 boutons dans le désordre → mise en route en 3 étapes** : Accessibilité, Affichage par-dessus, Armer. Une coche verte quand c'est fait, une progression « Étape X / 3 », et un seul bouton « Continuer » qui ouvre la prochaine étape manquante.
+3. **Statuts en liste de texte → petites pastilles** OK / À faire, en un coup d'œil.
+4. **Apprentissage en plusieurs boutons → 1 seul bouton** : « Apprendre en jouant » démarre la capture et l'enregistrement des actions en même temps ; « Arrêter » résume la session (captures, actions, durée).
+5. **Zone de test en plein écran → section « Test » repliée**, à ouvrir seulement quand on en a besoin. Le bouton STOP flottant, lui, ne change pas.
+
+## Pourquoi ça apprend plus vite
+
+L'IA locale apprend la dynamique du jeu plus vite parce que :
+
+1. **Images + actions liées** : chaque capture est horodatée et liée à l'action juste avant et juste après (tap / swipe et sa position).
+2. **Pas de doublons** : seules les images qui changent vraiment sont gardées (détection de changement d'écran).
+3. **Séquences avant → après** : les captures sont regroupées en séquences « avant action → après action », pour que l'entraînement voie la cause et l'effet. Un résumé `session_summary.json` (actions les plus fréquentes, zones les plus touchées) est écrit à chaque session.
+
+Tout reste local, sur le téléphone : aucun serveur, aucun modèle externe.
+
+## Comment installer depuis GitHub
+
+1. Mets ce projet sur GitHub (dépôt public ou privé).
+2. Va dans l'onglet **Actions** du dépôt.
+3. Ouvre le dernier run **Build APK**, puis télécharge l'artefact **AIGamer-v2-debug** (fichier `app-debug.apk`).
+4. Sur ton téléphone, ouvre l'APK et autorise l'installation. Si besoin, autorise « Installer des apps inconnues » pour ton navigateur / gestionnaire de fichiers.
+
+L'APK n'est **pas** compilé ici : il est construit par GitHub Actions à chaque push.
+
+## Utiliser l'app en 3 étapes
+
+1. **Active le service d'accessibilité** (bouton « Continuer », étape 1).
+2. **Autorise l'affichage par-dessus** (étape 2, pour le bouton STOP flottant).
+3. **Arme** (étape 3). Ensuite, tout s'arrête immédiatement avec le gros bouton rouge STOP.
+
+Pour apprendre : appuie sur **« Apprendre en jouant »**, joue, puis **« Arrêter »** pour voir le résumé de la session. Le mode automatique reste « Bientôt ».
+
+## Sécurité (inchangée)
+
+Aucune action (tap / swipe) n'est possible tant que l'app n'est pas ARMÉE, et STOP coupe tout immédiatement (gestes, capture, apprentissage).
