@@ -3,6 +3,7 @@ package com.aigamer.app
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
@@ -72,10 +73,6 @@ class CaptureService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(
-            Notifs.NOTIF_ID,
-            Notifs.notification(this, "AI Gamer — Capture", "Capture d'écran en cours.")
-        )
         when (intent?.action) {
             ACTION_STOP -> {
                 stopCapture()
@@ -84,18 +81,38 @@ class CaptureService : Service() {
             ACTION_START -> {
                 val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
                 val data = intent.getParcelableExtra<Intent>(EXTRA_RESULT_DATA)
-                if (resultCode != 0 && data != null) startCapture(resultCode, data)
+                if (resultCode != 0 && data != null) {
+                    // Android 14 exige que la MediaProjection existe
+                    // AVANT startForeground(type mediaProjection) :
+                    // sinon le démarrage lève une SecurityException et
+                    // l'app plante — le processus meurt, le bouton STOP
+                    // disparaît et le service « Gestes » tombe avec
+                    // lui. On crée donc la projection d'abord, puis
+                    // on passe le service au premier plan.
+                    val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                    val projection = manager.getMediaProjection(resultCode, data)
+                    if (projection != null) {
+                        mediaProjection = projection
+                        val notif = Notifs.notification(this, "AI Gamer — Capture", "Capture d'écran en cours.")
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            startForeground(
+                                Notifs.NOTIF_ID,
+                                notif,
+                                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+                            )
+                        } else {
+                            startForeground(Notifs.NOTIF_ID, notif)
+                        }
+                        startCapture(projection)
+                    }
+                }
             }
         }
         return START_NOT_STICKY
     }
 
-    private fun startCapture(resultCode: Int, data: Intent) {
+    private fun startCapture(projection: MediaProjection) {
         if (isCapturing) return
-        val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        val projection = manager.getMediaProjection(resultCode, data) ?: return
-        mediaProjection = projection
-
         val metrics = DisplayMetrics()
         val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         @Suppress("DEPRECATION")
