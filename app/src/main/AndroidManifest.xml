@@ -9,6 +9,13 @@
     <!-- Services au premier plan (overlay + capture d'écran) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- OBLIGATOIRE sur Android 14 (targetSdk 34) : OverlayService
+         déclare foregroundServiceType="specialUse". Sans cette
+         permission, startForeground() lève une SecurityException
+         et l'app plante dès qu'on affiche le bouton STOP (Armer).
+         Le plantage tue aussi le processus, ce qui désactive le
+         service d'accessibilité « Gestes ». -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Service d'accessibilité (gestes tap / swipe) -->
     <uses-permission android:name="android.permission.BIND_ACCESSIBILITY_SERVICE" />
 
