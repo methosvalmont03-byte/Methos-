@@ -60,6 +60,11 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
+    // Icônes étendues : ExpandLess, ExpandMore et Stop ne sont pas
+    // dans material-icons-core, d'où les erreurs « Unresolved
+    // reference » du build #3. Sans cette ligne, MainActivity.kt
+    // ne compile pas.
+    implementation("androidx.compose.material:material-icons-extended")
     // Nécessaire pour le thème XML : le parent
     // Theme.Material3.Dark.NoActionBar et les attributs colorPrimary,
     // colorPrimaryContainer, colorSecondary, colorError utilisés dans

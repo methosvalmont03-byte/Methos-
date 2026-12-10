@@ -126,7 +126,12 @@ class MainActivity : ComponentActivity() {
         val manager = getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
         val expected = ComponentName(packageName, GestureService::class.java.name)
         return manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_GENERIC)
-            .any { it.resolveInfo.serviceInfo.componentName == expected }
+            .any {
+                // ServiceInfo n'a pas de propriété componentName : on
+                // la reconstruit à partir du paquet et du nom de classe.
+                val info = it.resolveInfo.serviceInfo
+                ComponentName(info.packageName, info.name) == expected
+            }
     }
 
     fun isOverlayGranted(): Boolean = Settings.canDrawOverlays(this)
