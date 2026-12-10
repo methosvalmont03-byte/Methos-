@@ -155,6 +155,14 @@ class MainActivity : ComponentActivity() {
         }
         Safety.arm()
         Notifs.showArmed(this)
+        // Le bouton STOP flottant est aussi un service au premier plan :
+        // tant qu'il est affiché, le processus reste en avant-plan et
+        // le téléphone (Xiaomi/HyperOS) ne peut pas tuer l'app en
+        // arrière-plan — sinon le service d'accessibilité « Gestes »
+        // tombe en « Ce service ne fonctionne pas » dès qu'on passe
+        // sur le jeu, et il faut le désactiver / réactiver pour le
+        // relancer. Armer affiche donc le STOP automatiquement.
+        OverlayService.show(this)
     }
 
     /** STOP : désarme, arrête la capture et l'apprentissage. */
