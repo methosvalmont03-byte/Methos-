@@ -2,6 +2,12 @@
 
 Refonte de l'interface et apprentissage plus rapide. Aucune nouvelle fonction IA ou jeu : c'est la même app, plus simple à utiliser.
 
+## v1.2.6 — les appuis de l'utilisateur sont enfin comptés + bouton flottant arrondi
+
+**Correction d'un vrai bug :** avant, les appuis de l'utilisateur dans le jeu n'étaient jamais enregistrés. `GestureService.onAccessibilityEvent()` était vide : seules les actions exécutées PAR l'app étaient comptées. Résultat après 11 minutes de jeu : 709 captures, 0 action, 0 séquence, 0 zone — le voyant restait bloqué à 40 %. Maintenant, chaque appui sur un bouton / menu du jeu est enregistré comme un Tap à sa position. Limite : un appui directement sur la scène 3D du jeu (pas de vue Android) ne produit pas d'événement de clic et ne sera pas vu.
+
+**Bouton flottant :** arrondi (forme pilule) au lieu de rectangulaire, même taille qu'avant, avec le petit pourcentage d'autonomie affiché en dessous (« 40 % », texte 12sp, rafraîchi toutes les secondes).
+
 ## Voyant d'autonomie — rouge / vert (nouveau, v1.2)
 
 Dans la carte « Jeu automatique », un gros voyant dit si l'IA a assez vu pour être autonome :

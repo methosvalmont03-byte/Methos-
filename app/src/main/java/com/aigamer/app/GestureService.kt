@@ -5,6 +5,7 @@ import android.accessibilityservice.GestureDescription
 import android.content.Context
 import android.content.Intent
 import android.graphics.Path
+import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
@@ -85,8 +86,42 @@ class GestureService : AccessibilityService() {
         handler.post(watchdog)
     }
 
+    /**
+     * Apprentissage — observe les appuis de l'utilisateur (v1.2.6).
+     *
+     * C'ÉTAIT LE BUG du voyant bloqué à 40 % : avant, cette méthode
+     * était vide (« L'app n'a pas besoin de lire les événements »).
+     * Les actions n'étaient enregistrées que quand l'APP elle-même
+     * agissait (GestureService.perform / TestPad). Quand Yann jouait
+     * lui-même, ses appuis n'étaient jamais comptés : 709 captures,
+     * 0 action, 0 séquence, 0 zone — le % ne pouvait pas bouger.
+     *
+     * Maintenant, chaque appui sur un bouton / menu du jeu
+     * (événement VIEW_CLICKED) est enregistré comme un Tap à la
+     * position du bouton, via LearningRecorder.recordAction().
+     * recordAction() ne fait rien hors apprentissage ou en pause,
+     * donc observer ne coûte rien le reste du temps.
+     *
+     * Limite honnête : un appui directement sur la scène 3D du jeu
+     * (rendu personnalisé, pas de vue Android) ne produit pas
+     * d'événement de clic et ne sera pas vu. Les appuis sur les
+     * boutons et menus du jeu, eux, sont comptés.
+     */
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // L'app n'a pas besoin de lire les événements d'accessibilité.
+        val e = event ?: return
+        if (e.eventType != AccessibilityEvent.TYPE_VIEW_CLICKED &&
+            e.eventType != AccessibilityEvent.TYPE_VIEW_LONG_CLICKED) return
+        // Pas les appuis sur l'interface de l'app elle-même
+        // (bouton flottant, écrans de l'app).
+        if (e.packageName?.toString() == packageName) return
+        val node = e.source ?: return
+        val rect = Rect()
+        node.getBoundsInScreen(rect)
+        node.recycle()
+        if (rect.isEmpty) return
+        LearningRecorder.recordAction(
+            GameAction.Tap(rect.centerX().toFloat(), rect.centerY().toFloat())
+        )
     }
 
     override fun onInterrupt() {
