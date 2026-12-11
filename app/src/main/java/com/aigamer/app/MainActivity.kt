@@ -283,7 +283,7 @@ class MainActivity : ComponentActivity() {
                 // En-tête
                 Text("AI Gamer", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Text(
-                    "Étape 1 — sans IA, sans jeu  •  v1.2.7",
+                    "Étape 1 — sans IA, sans jeu  •  v1.2.8",
                     color = GreyText,
                     fontSize = 14.sp
                 )
@@ -616,6 +616,21 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         }
+                        // Diagnostic (v1.2.8) : ce que l'app voit vraiment.
+                        // Si « Touches vues » reste à 0 pendant qu'on
+                        // joue, le service Gestes ne reçoit rien du tout
+                        // — et c'est là qu'il faut chercher, pas dans le
+                        // comptage. Les compteurs se remettent à zéro
+                        // quand l'app est fermée.
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text("Diagnostic :", fontWeight = FontWeight.Bold)
+                        Text(
+                            "Service Gestes en cours : ${if (GestureService.isRunning()) "oui" else "NON"}",
+                            color = GreyText
+                        )
+                        Text("Touches vues : ${GestureService.touchEventsSeen}", color = GreyText)
+                        Text("Clics vus : ${GestureService.clickEventsSeen}", color = GreyText)
+                        Text("Actions enregistrées : ${LearningRecorder.actionCount}", color = GreyText)
                         // Dernier plantage enregistré : l'erreur exacte
                         // s'affiche ici après un redémarrage, pour qu'on
                         // puisse la lire même quand Android ne montre

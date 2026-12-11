@@ -28,6 +28,28 @@ class GestureService : AccessibilityService() {
 
         fun isRunning(): Boolean = instance != null
 
+        /**
+         * Diagnostic (v1.2.8) : compteurs de ce que le service voit
+         * vraiment. Ils sont affichés dans la carte Journal de
+         * l'appli, pour savoir en une partie où ça bloque :
+         * - touches vues : appuis à l'écran (TOUCH_INTERACTION_START)
+         * - clics vus : appuis sur des boutons Android (VIEW_CLICKED)
+         * Si les deux restent à 0 pendant qu'on joue, le service ne
+         * reçoit rien du tout (désactivé, tué, ou filtré par le
+         * téléphone) — et aucune correction du comptage ne servira.
+         */
+        @Volatile
+        var touchEventsSeen: Int = 0
+            private set
+
+        @Volatile
+        var clickEventsSeen: Int = 0
+            private set
+
+        @Volatile
+        var lastTouchAtMillis: Long = 0L
+            private set
+
         /** Demande l'arrêt immédiat depuis n'importe où (bouton STOP). */
         fun requestStop(context: Context) {
             Safety.stopAll()
@@ -119,11 +141,14 @@ class GestureService : AccessibilityService() {
             // Un appui vient d'avoir lieu à l'écran. L'événement
             // ne donne pas sa position : LearningRecorder la
             // devinera à partir de l'écran qui change juste après.
+            touchEventsSeen++
+            lastTouchAtMillis = System.currentTimeMillis()
             LearningRecorder.noteTouch()
             return
         }
         if (e.eventType != AccessibilityEvent.TYPE_VIEW_CLICKED &&
             e.eventType != AccessibilityEvent.TYPE_VIEW_LONG_CLICKED) return
+        clickEventsSeen++
         // Pas les appuis sur l'interface de l'app elle-même
         // (bouton flottant, écrans de l'app).
         if (e.packageName?.toString() == packageName) return

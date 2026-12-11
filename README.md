@@ -2,6 +2,10 @@
 
 Refonte de l'interface et apprentissage plus rapide. Aucune nouvelle fonction IA ou jeu : c'est la même app, plus simple à utiliser.
 
+## v1.2.8 — diagnostic : l'app affiche ce qu'elle voit vraiment
+
+La v1.2.7 n'a toujours rien compté (1910 captures, 0 action après 25 min de jeu). Au lieu de deviner encore, la v1.2.8 affiche dans la carte Journal : service Gestes en cours oui/non, touches vues, clics vus, actions enregistrées. Une partie suffit pour savoir où ça bloque : si les touches restent à 0, le service ne reçoit rien du tout.
+
 ## v1.2.7 — les appuis dans le jeu sont devinés à partir de l'écran qui change
 
 La v1.2.6 comptait les appuis sur les boutons Android (VIEW_CLICKED), mais Plants on Fire dessine tout lui-même et n'envoie AUCUN événement de clic, même pour « Match classé » : après 10 parties en v1.2.6, 3353 captures, toujours 0 action. La v1.2.7 observe donc chaque appui à l'écran (TOUCH_INTERACTION_START, sans position) et retrouve la zone touchée en regardant quelle partie de l'écran a changé juste après l'appui (centre des cases 16×9 qui ont changé). Les clics Android, quand il y en a, gardent leur position exacte et ne sont pas comptés deux fois. Un appui sans effet visible à l'écran n'est pas compté (il n'apprend rien de toute façon).
