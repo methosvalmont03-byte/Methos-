@@ -87,28 +87,41 @@ class GestureService : AccessibilityService() {
     }
 
     /**
-     * Apprentissage — observe les appuis de l'utilisateur (v1.2.6).
+     * Apprentissage — observe les appuis de l'utilisateur (v1.2.6,
+     * complété en v1.2.7).
      *
-     * C'ÉTAIT LE BUG du voyant bloqué à 40 % : avant, cette méthode
-     * était vide (« L'app n'a pas besoin de lire les événements »).
-     * Les actions n'étaient enregistrées que quand l'APP elle-même
-     * agissait (GestureService.perform / TestPad). Quand Yann jouait
-     * lui-même, ses appuis n'étaient jamais comptés : 709 captures,
-     * 0 action, 0 séquence, 0 zone — le % ne pouvait pas bouger.
+     * C'ÉTAIT LE BUG du voyant bloqué à 40 % : avant la v1.2.6,
+     * cette méthode était vide (« L'app n'a pas besoin de lire
+     * les événements »). Les actions n'étaient enregistrées que
+     * quand l'APP elle-même agissait (GestureService.perform /
+     * TestPad). Quand Yann jouait lui-même, ses appuis n'étaient
+     * jamais comptés : 709 captures, 0 action, 0 séquence,
+     * 0 zone — le % ne pouvait pas bouger.
      *
-     * Maintenant, chaque appui sur un bouton / menu du jeu
-     * (événement VIEW_CLICKED) est enregistré comme un Tap à la
-     * position du bouton, via LearningRecorder.recordAction().
+     * v1.2.6 a ajouté l'observation des clics (VIEW_CLICKED) :
+     * chaque appui sur un bouton / menu du jeu est enregistré
+     * comme un Tap à la position du bouton. Mais Plants on Fire
+     * dessine tout lui-même (pas de vues Android) : il n'envoie
+     * AUCUN événement de clic, même pour « Match classé ». Après
+     * 10 parties en v1.2.6 : 3353 captures, toujours 0 action.
+     *
+     * v1.2.7 ajoute donc l'observation des appuis eux-mêmes
+     * (TOUCH_INTERACTION_START) : l'événement ne dit pas OÙ
+     * l'utilisateur a touché, mais LearningRecorder retrouve la
+     * zone en regardant quelle partie de l'écran a changé juste
+     * après l'appui (voir noteTouch / saveFrame).
      * recordAction() ne fait rien hors apprentissage ou en pause,
      * donc observer ne coûte rien le reste du temps.
-     *
-     * Limite honnête : un appui directement sur la scène 3D du jeu
-     * (rendu personnalisé, pas de vue Android) ne produit pas
-     * d'événement de clic et ne sera pas vu. Les appuis sur les
-     * boutons et menus du jeu, eux, sont comptés.
      */
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val e = event ?: return
+        if (e.eventType == AccessibilityEvent.TYPE_TOUCH_INTERACTION_START) {
+            // Un appui vient d'avoir lieu à l'écran. L'événement
+            // ne donne pas sa position : LearningRecorder la
+            // devinera à partir de l'écran qui change juste après.
+            LearningRecorder.noteTouch()
+            return
+        }
         if (e.eventType != AccessibilityEvent.TYPE_VIEW_CLICKED &&
             e.eventType != AccessibilityEvent.TYPE_VIEW_LONG_CLICKED) return
         // Pas les appuis sur l'interface de l'app elle-même

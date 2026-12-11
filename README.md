@@ -2,6 +2,10 @@
 
 Refonte de l'interface et apprentissage plus rapide. Aucune nouvelle fonction IA ou jeu : c'est la même app, plus simple à utiliser.
 
+## v1.2.7 — les appuis dans le jeu sont devinés à partir de l'écran qui change
+
+La v1.2.6 comptait les appuis sur les boutons Android (VIEW_CLICKED), mais Plants on Fire dessine tout lui-même et n'envoie AUCUN événement de clic, même pour « Match classé » : après 10 parties en v1.2.6, 3353 captures, toujours 0 action. La v1.2.7 observe donc chaque appui à l'écran (TOUCH_INTERACTION_START, sans position) et retrouve la zone touchée en regardant quelle partie de l'écran a changé juste après l'appui (centre des cases 16×9 qui ont changé). Les clics Android, quand il y en a, gardent leur position exacte et ne sont pas comptés deux fois. Un appui sans effet visible à l'écran n'est pas compté (il n'apprend rien de toute façon).
+
 ## v1.2.6 — les appuis de l'utilisateur sont enfin comptés + bouton flottant arrondi
 
 **Correction d'un vrai bug :** avant, les appuis de l'utilisateur dans le jeu n'étaient jamais enregistrés. `GestureService.onAccessibilityEvent()` était vide : seules les actions exécutées PAR l'app étaient comptées. Résultat après 11 minutes de jeu : 709 captures, 0 action, 0 séquence, 0 zone — le voyant restait bloqué à 40 %. Maintenant, chaque appui sur un bouton / menu du jeu est enregistré comme un Tap à sa position. Limite : un appui directement sur la scène 3D du jeu (pas de vue Android) ne produit pas d'événement de clic et ne sera pas vu.

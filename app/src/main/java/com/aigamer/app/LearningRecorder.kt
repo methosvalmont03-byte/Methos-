@@ -92,6 +92,17 @@ object LearningRecorder {
     /** Action en attente : elle sera « avant » de la prochaine capture. */
     private var pendingAction: GameAction? = null
 
+    /**
+     * Appui repéré (TOUCH_INTERACTION_START) en attente d'une
+     * capture (v1.2.7) : le jeu n'envoie pas d'événement de clic,
+     * donc la zone touchée sera devinée dans saveFrame, à partir
+     * des cases de l'écran qui ont changé juste après l'appui.
+     * actionCountAtTouch sert à ne pas compter deux fois un appui
+     * déjà enregistré via un clic (VIEW_CLICKED).
+     */
+    private var pendingTouchAtMillis: Long = 0L
+    private var actionCountAtTouch: Int = 0
+
     /** Captures gardées, dans l'ordre, avec leurs actions liées. */
     private val frames = mutableListOf<FrameRecord>()
 
@@ -123,12 +134,27 @@ object LearningRecorder {
         frames.clear()
         actions.clear()
         pendingAction = null
+        pendingTouchAtMillis = 0L
+        actionCountAtTouch = 0
         lastKeptFingerprint = null
         sessionStartMillis = System.currentTimeMillis()
         lastSavedAtMillis = 0L
         isPaused = false
         isRecording = true
         return true
+    }
+
+    /**
+     * Signale qu'un appui vient d'avoir lieu à l'écran (v1.2.7).
+     * La position sera devinée dans saveFrame, en regardant
+     * quelle partie de l'écran a changé juste après l'appui.
+     * Ne fait rien hors apprentissage ou en pause.
+     */
+    @Synchronized
+    fun noteTouch() {
+        if (!isRecording || isPaused) return
+        pendingTouchAtMillis = System.currentTimeMillis()
+        actionCountAtTouch = actionCount
     }
 
     /**
@@ -163,6 +189,24 @@ object LearningRecorder {
             framesSkipped++
             return false
         }
+        // Appui en attente (v1.2.7) : devine où l'utilisateur a
+        // touché, en regardant quelles cases de l'écran ont changé
+        // juste après l'appui. Le jeu n'envoie pas d'événement de
+        // clic, c'est le seul moyen de situer l'appui. On ne
+        // compte pas deux fois : si un clic a déjà été enregistré
+        // pour cet appui (bouton Android), actionCount a bougé.
+        // L'action est enregistrée AVANT de créer la capture, pour
+        // qu'elle devienne le « avant » de cette capture (et le
+        // « après » de la précédente) : la séquence est créée.
+        if (pendingTouchAtMillis != 0L &&
+            now - pendingTouchAtMillis < 3000L &&
+            actionCount == actionCountAtTouch && last != null) {
+            val (tx, ty) = changedCentroid(last, fingerprint, bitmap.width, bitmap.height)
+            if (tx >= 0f) {
+                recordAction(GameAction.Tap(tx, ty))
+            }
+        }
+        pendingTouchAtMillis = 0L
         lastSavedAtMillis = now
         val dir = sessionDir ?: return false
         return try {
@@ -210,6 +254,33 @@ object LearningRecorder {
             if (kotlin.math.abs(old[i] - new[i]) > 16) changed++
         }
         return changed.toDouble() / old.size > CHANGE_THRESHOLD
+    }
+
+    /**
+     * Centre (en pixels) des cases qui ont changé entre deux
+     * empreintes, ou (-1, -1) si rien n'a changé. Sert à deviner
+     * où l'utilisateur a touché juste avant cette capture : un
+     * appui change l'écran autour de l'endroit touché (bouton
+     * qui s'illumine, nouvel écran qui s'ouvre). Si tout l'écran
+     * change d'un coup (nouvel écran), le centre est au milieu —
+     * c'est une approximation, mais elle situe l'action dans la
+     * bonne zone la plupart du temps.
+     */
+    private fun changedCentroid(old: IntArray, new: IntArray, width: Int, height: Int): Pair<Float, Float> {
+        var sumCol = 0.0
+        var sumRow = 0.0
+        var count = 0
+        for (i in old.indices) {
+            if (kotlin.math.abs(old[i] - new[i]) > 16) {
+                sumCol += (i % 16)
+                sumRow += (i / 16)
+                count++
+            }
+        }
+        if (count == 0) return Pair(-1f, -1f)
+        val x = ((sumCol / count) + 0.5).toFloat() / 16f * width
+        val y = ((sumRow / count) + 0.5).toFloat() / 9f * height
+        return Pair(x, y)
     }
 
     /** Durée de la session en cours, en secondes. */
