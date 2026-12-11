@@ -40,6 +40,10 @@ en premier perd.**
 
 ## Soleil (tournepièces)
 
+- Le Soleil, c'est **l'argent du jeu** : il sert à payer le prix de
+  chaque personnage pour l'acheter et le poser sur le plateau
+  (3, 5 ou 8 soleils selon la carte). Actualiser la Boutique coûte
+  aussi 1 soleil.
 - Manches 1 et 2 : **10**. À partir de la manche 4 : **12**.
 - Manche 3 : **10 ou 11 selon la page du wiki — à vérifier en jeu.**
 - Ce que tu ne dépenses pas est **reporté à la manche suivante**.
