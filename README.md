@@ -2,6 +2,10 @@
 
 Refonte de l'interface et apprentissage plus rapide. Aucune nouvelle fonction IA ou jeu : c'est la même app, plus simple à utiliser.
 
+## v1.2.9 — écran « Mon deck » : l'app sait ce que tu joues
+
+Le deck change souvent, donc il se choisit dans l'app au lieu d'être codé en dur. Nouvel écran « Mon deck » (bouton sous le titre) : les 61 personnages relevés des vidéos de Yann (52 possédés + 9 non possédés), listés par coût (3, 5, 8) avec leur capacité. Yann coche ses 9 cartes (3 de coût 3, 3 de coût 5, 3 de coût 8 — règle du jeu appliquée, avec message si on dépasse). Le choix est sauvé sur le téléphone (DeckStore, SharedPreferences) : quand le deck change, il recoche, sans nouvelle version de l'app. Les personnages non obtenus sont grisés, avec un bouton « Je l'ai obtenu » pour les débloquer. C'est ce deck que le futur mode automatique lira pour savoir ce que Yann joue. Inclut aussi le diagnostic de la v1.2.8 (touches/clics vus dans le Journal).
+
 ## v1.2.8 — diagnostic : l'app affiche ce qu'elle voit vraiment
 
 La v1.2.7 n'a toujours rien compté (1910 captures, 0 action après 25 min de jeu). Au lieu de deviner encore, la v1.2.8 affiche dans la carte Journal : service Gestes en cours oui/non, touches vues, clics vus, actions enregistrées. Une partie suffit pour savoir où ça bloque : si les touches restent à 0, le service ne reçoit rien du tout.

@@ -220,6 +220,8 @@ class MainActivity : ComponentActivity() {
         var lastSummary by remember { mutableStateOf<LearningRecorder.SessionSummary?>(null) }
         var readiness by remember { mutableStateOf(AutonomyReadiness.status(this@MainActivity)) }
         var testExpanded by remember { mutableStateOf(false) }
+        var showDeck by remember { mutableStateOf(false) }
+        var deckCount by remember { mutableIntStateOf(DeckStore.deckIds(this@MainActivity).size) }
 
         fun refresh() {
             accessibilityOn = isAccessibilityEnabled()
@@ -231,6 +233,7 @@ class MainActivity : ComponentActivity() {
             actionCount = LearningRecorder.actionCount
             durationSec = LearningRecorder.currentDurationSeconds()
             readiness = AutonomyReadiness.status(this@MainActivity)
+            deckCount = DeckStore.deckIds(this@MainActivity).size
         }
 
         // Refresh à chaque retour sur l'écran (après un réglage système).
@@ -273,6 +276,10 @@ class MainActivity : ComponentActivity() {
         }
 
         Surface(modifier = Modifier.fillMaxSize(), color = Bg) {
+            if (showDeck) {
+                DeckScreen(onBack = { showDeck = false; refresh() })
+                return@Surface
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -283,10 +290,19 @@ class MainActivity : ComponentActivity() {
                 // En-tête
                 Text("AI Gamer", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Text(
-                    "Étape 1 — sans IA, sans jeu  •  v1.2.8",
+                    "Étape 1 — sans IA, sans jeu  •  v1.2.9",
                     color = GreyText,
                     fontSize = 14.sp
                 )
+
+                // ---- Mon deck ----
+                OutlinedButton(
+                    onClick = { showDeck = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                ) {
+                    Text("Mon deck ($deckCount/9) — choisir mes cartes")
+                }
 
                 // ---- Carte État ----
                 Card(
