@@ -156,6 +156,8 @@ object LearningRecorder {
         sessionStartMillis = System.currentTimeMillis()
         lastSavedAtMillis = 0L
         isPaused = false
+        // Reconnaissance boutique (v1.4.0) : repart de zéro.
+        ShopRecognizer.reset()
         isRecording = true
         return true
     }
@@ -240,6 +242,17 @@ object LearningRecorder {
             frames.add(record)
             if (record.actionBefore != null) liveSequences++
             pendingAction = null
+            // Reconnaissance boutique (v1.4.0, observation
+            // seulement) : si l'écran montre la boutique et
+            // qu'elle a changé, les 3 cartes sont reconnues
+            // parmi le deck et affichées dans le Journal.
+            // Protégé : une erreur ici ne doit jamais casser
+            // l'enregistrement.
+            try {
+                ShopRecognizer.analyze(context, bitmap)
+            } catch (e: Exception) {
+                // Ignoré volontairement.
+            }
             true
         } catch (e: Exception) {
             false

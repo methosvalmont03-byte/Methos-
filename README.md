@@ -2,6 +2,10 @@
 
 Refonte de l'interface et apprentissage plus rapide. Aucune nouvelle fonction IA ou jeu : c'est la même app, plus simple à utiliser.
 
+## v1.4.0 — reconnaissance boutique : l'app commence à voir le jeu
+
+Premier pas vers la compréhension de la partie (demandé par Yann le 12 déc. 2026 : « on peut pas déjà avancer sur le sujet ? »). Pendant l'apprentissage, chaque capture gardée est analysée : si l'écran montre la boutique (bouton orange « Prêt(e) ») et qu'elle a changé, les 3 cartes sont découpées et reconnues parmi les 9 personnages du deck coché, par comparaison aux miniatures (corrélation masquée : fond de rareté, badge, flèche et niveau masqués, pondération par saturation). Méthode validée hors-ligne sur la vidéo d'une partie entière de Yann : 10/18 cartes reconnues du premier coup parmi les 79, en basse résolution ; échecs sur Rosalier (pâle sur gris), cartes gelées et grisées. Sur le téléphone : capture ~3x plus nette et seulement 9 candidates. Résultat affiché dans le Journal (« Boutique reconnue : Domptanier (77 %), … », « ? » si score < 45 %) pour vérification en direct. Observation seulement, aucune action automatique. Le plateau (figurines 3D) n'est pas reconnu : il sera suivi via les achats/placements. Nouveau fichier ShopRecognizer.kt ; CharacterThumbs expose les miniatures en Bitmap brut ; LearningRecorder appelle l'analyse dans saveFrame (protégée par try/catch).
+
 ## v1.3.1 — correctif : plantage en pleine partie
 
 Yann a installé la v1.3.0, joué, l'app est montée à 40 % puis a planté : ConcurrentModificationException dans LearningRecorder.sequenceCount(). Cause : le voyant d'autonomie comptait les séquences en parcourant la liste des captures depuis l'écran principal, pendant que le fil de capture ajoutait des images à la même liste. Correctif : les séquences sont comptées au fur et à mesure dans un compteur atomique (liveSequences), plus aucun parcours de liste depuis un autre fil. sessionStartMillis passe aussi en @Volatile.

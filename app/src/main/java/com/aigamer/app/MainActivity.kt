@@ -290,7 +290,7 @@ class MainActivity : ComponentActivity() {
                 // En-tête
                 Text("AI Gamer", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Text(
-                    "Étape 1 — sans IA, sans jeu  •  v1.3.1",
+                    "Étape 1 — sans IA, sans jeu  •  v1.4.0",
                     color = GreyText,
                     fontSize = 14.sp
                 )
@@ -647,6 +647,36 @@ class MainActivity : ComponentActivity() {
                         Text("Touches vues : ${GestureService.touchEventsSeen}", color = GreyText)
                         Text("Clics vus : ${GestureService.clickEventsSeen}", color = GreyText)
                         Text("Actions enregistrées : ${LearningRecorder.actionCount}", color = GreyText)
+                        // Reconnaissance boutique (v1.4.0, observation
+                        // seulement) : les 3 cartes de la boutique
+                        // reconnues parmi le deck coché, avec le
+                        // score de confiance. « ? » = pas assez sûr
+                        // (carte gelée, grisée, ou personnage pâle).
+                        // Sert à vérifier en direct si l'app voit
+                        // juste, avant tout mode automatique.
+                        val shop = ShopRecognizer.lastShop
+                        Text(
+                            when {
+                                ShopRecognizer.deckMissing ->
+                                    "Boutique reconnue : coche ton deck (bouton « Mon deck »)"
+                                shop == null ->
+                                    "Boutique reconnue : — (en attente d'une phase boutique)"
+                                else -> "Boutique reconnue : " + shop.joinToString(", ") { match ->
+                                    val name = match.character?.name ?: "?"
+                                    val pct = (match.score * 100).toInt()
+                                    if (match.score < ShopRecognizer.CONFIDENT_SCORE) {
+                                        "$name? ($pct %)"
+                                    } else {
+                                        "$name ($pct %)"
+                                    }
+                                }
+                            },
+                            color = GreyText
+                        )
+                        Text(
+                            "Analyses boutique : ${ShopRecognizer.analyses}",
+                            color = GreyText
+                        )
                         // Dernier plantage enregistré : l'erreur exacte
                         // s'affiche ici après un redémarrage, pour qu'on
                         // puisse la lire même quand Android ne montre

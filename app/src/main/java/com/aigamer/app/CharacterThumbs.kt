@@ -1,5 +1,6 @@
 package com.aigamer.app
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.ui.graphics.ImageBitmap
@@ -19,6 +20,21 @@ import androidx.compose.ui.graphics.asImageBitmap
 object CharacterThumbs {
 
     private val cache = mutableMapOf<String, ImageBitmap>()
+    private val rawCache = mutableMapOf<String, Bitmap>()
+
+    /**
+     * Miniature en Bitmap Android brut (v1.4.0) : sert de modèle
+     * à la reconnaissance de boutique (ShopRecognizer), qui lit
+     * les pixels directement.
+     */
+    fun androidBitmap(id: String): Bitmap? {
+        rawCache[id]?.let { return it }
+        val b64 = DATA[id] ?: return null
+        val bytes = Base64.decode(b64, Base64.DEFAULT)
+        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        rawCache[id] = bmp
+        return bmp
+    }
 
     fun bitmap(id: String): ImageBitmap? {
         cache[id]?.let { return it }
