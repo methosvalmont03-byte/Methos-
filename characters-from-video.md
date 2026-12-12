@@ -316,3 +316,23 @@
   dont le texte était ambigu ont été relues en gros plan pour confirmer.
   Les autres ont été lues sur les planches contact (résolution moitié) :
   une relecture ponctuelle reste possible si un chiffre semble faux.
+
+## Complément du 12 déc. 2026 — 18 personnages manquants
+
+La vidéo ne montrait que 52 des 70 personnages possédés (compteur du
+jeu : « Possédé(es) : 70/79 »). Relevés sur les captures de la
+collection envoyées par Yann le 12 déc. 2026 ; capacités prises sur
+plantsonfire.wiki (voir abilities-missing-18.md) :
+
+- Coût 3 : Radisette, Maître avocat, Prinçounet, Sœur Cerise,
+  Bugloyave, Potibonbon
+- Coût 5 : Frérots orange, Grenadier, Pissenlion, Fantôrchidée,
+  Cacahuètage, Pipistrelloux, Bardoignon, Dragardien, Carotier,
+  Rosalier
+- Coût 8 : Roi citrouille, Tomatomiseur
+
+Radisette, Maître avocat et Bugloyave sont donc bien dans la
+collection de Yann (contrairement à ce que la vidéo laissait penser).
+Total : 70 possédés + 9 non possédés = 79 personnages, comme dans le
+jeu. Miniatures des 79 découpées des mêmes captures
+(CharacterThumbs.kt). Orthographe corrigée : Vireroultant.

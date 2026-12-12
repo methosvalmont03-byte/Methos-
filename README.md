@@ -2,6 +2,10 @@
 
 Refonte de l'interface et apprentissage plus rapide. Aucune nouvelle fonction IA ou jeu : c'est la même app, plus simple à utiliser.
 
+## v1.3.0 — liste complète : 79 personnages, avec miniatures
+
+Yann s'est aperçu qu'il manquait des personnages : sa collection affiche « Possédé(es) : 70/79 », la 1re vidéo n'en montrait que 52. Les 18 manquants (coût 3 : Radisette, Maître avocat, Prinçounet, Sœur Cerise, Bugloyave, Potibonbon ; coût 5 : Frérots orange, Grenadier, Pissenlion, Fantôrchidée, Cacahuètage, Pipistrelloux, Bardoignon, Dragardien, Carotier, Rosalier ; coût 8 : Roi citrouille, Tomatomiseur) sont ajoutés, capacités relevées sur le wiki plantsonfire.wiki (abilities-missing-18.md, valeurs de toutes les ★, à vérifier dans le jeu). La liste fait maintenant 79 personnages : 70 possédés + 9 non possédés, comme dans le jeu. Et chaque personnage a sa miniature dans l'écran « Mon deck », découpée des captures de la collection de Yann (CharacterThumbs.kt, images en base64 dans le code). Correction au passage : « Vireroultant » (et non Vireroulant).
+
 ## v1.2.9 — écran « Mon deck » : l'app sait ce que tu joues
 
 Le deck change souvent, donc il se choisit dans l'app au lieu d'être codé en dur. Nouvel écran « Mon deck » (bouton sous le titre) : les 61 personnages relevés des vidéos de Yann (52 possédés + 9 non possédés), listés par coût (3, 5, 8) avec leur capacité. Yann coche ses 9 cartes (3 de coût 3, 3 de coût 5, 3 de coût 8 — règle du jeu appliquée, avec message si on dépasse). Le choix est sauvé sur le téléphone (DeckStore, SharedPreferences) : quand le deck change, il recoche, sans nouvelle version de l'app. Les personnages non obtenus sont grisés, avec un bouton « Je l'ai obtenu » pour les débloquer. C'est ce deck que le futur mode automatique lira pour savoir ce que Yann joue. Inclut aussi le diagnostic de la v1.2.8 (touches/clics vus dans le Journal).
