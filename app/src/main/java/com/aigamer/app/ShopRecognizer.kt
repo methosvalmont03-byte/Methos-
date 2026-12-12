@@ -256,7 +256,13 @@ object ShopRecognizer {
     private fun templatesFor(id: String): List<Template>? {
         templateCache[id]?.let { return it }
         val thumb = CharacterThumbs.androidBitmap(id) ?: return null
-        val built = TEMPLATE_SIZES.mapNotNull { size -> buildTemplate(thumb, size) }
+        // Boucle explicite : mapNotNull n'existe pas sur IntArray
+        // dans cette version de Kotlin (erreur de compilation
+        // du premier build v1.4.0, 12 déc. 2026).
+        val built = ArrayList<Template>()
+        for (size in TEMPLATE_SIZES) {
+            buildTemplate(thumb, size)?.let { built.add(it) }
+        }
         if (built.isEmpty()) return null
         templateCache[id] = built
         return built
