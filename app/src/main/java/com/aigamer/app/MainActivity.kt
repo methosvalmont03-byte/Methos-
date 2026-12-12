@@ -290,7 +290,7 @@ class MainActivity : ComponentActivity() {
                 // En-tête
                 Text("AI Gamer", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Text(
-                    "Étape 1 — sans IA, sans jeu  •  v1.4.0",
+                    "Étape 1 — sans IA, sans jeu  •  v1.5.0",
                     color = GreyText,
                     fontSize = 14.sp
                 )
@@ -675,6 +675,16 @@ class MainActivity : ComponentActivity() {
                         )
                         Text(
                             "Analyses boutique : ${ShopRecognizer.analyses}",
+                            color = GreyText
+                        )
+                        // Actions déduites (v1.5.0) : les appuis ne
+                        // parviennent jamais au service Gestes, donc
+                        // achats et renouvellements sont déduits des
+                        // changements de boutique. Le dernier
+                        // événement s'affiche pour vérification.
+                        Text(
+                            "Actions déduites : ${ShopRecognizer.inferredActions}" +
+                                (ShopRecognizer.lastInferredEvent?.let { " (dernier : $it)" } ?: ""),
                             color = GreyText
                         )
                         // Dernier plantage enregistré : l'erreur exacte
