@@ -290,7 +290,7 @@ class MainActivity : ComponentActivity() {
                 // En-tête
                 Text("AI Gamer", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Text(
-                    "Étape 1 — sans IA, sans jeu  •  v1.3.0",
+                    "Étape 1 — sans IA, sans jeu  •  v1.3.1",
                     color = GreyText,
                     fontSize = 14.sp
                 )

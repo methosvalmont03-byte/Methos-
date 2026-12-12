@@ -77,6 +77,19 @@ object LearningRecorder {
     var framesSkipped: Int = 0
         private set
 
+    /**
+     * Séquences « avant action → après action » de la session,
+     * comptées au fur et à mesure (v1.3.1). Avant, sequenceCount()
+     * parcourait la liste des captures depuis l'écran principal
+     * pendant que le fil de capture y ajoutait des images :
+     * ConcurrentModificationException, app plantée en pleine
+     * partie. Un compteur lu/écrit atomiquement ne peut pas
+     * planter, et il est exact : actionBefore est fixé à la
+     * création de chaque capture.
+     */
+    @Volatile
+    private var liveSequences: Int = 0
+
     @Volatile
     var sessionId: String? = null
         private set
@@ -86,6 +99,8 @@ object LearningRecorder {
         private set
 
     private var sessionDir: File? = null
+
+    @Volatile
     private var sessionStartMillis: Long = 0L
     private var lastSavedAtMillis: Long = 0L
 
@@ -130,6 +145,7 @@ object LearningRecorder {
         sessionFrameCount = 0
         actionCount = 0
         framesSkipped = 0
+        liveSequences = 0
         lastSummary = null
         frames.clear()
         actions.clear()
@@ -222,6 +238,7 @@ object LearningRecorder {
                 actionBefore = pendingAction
             )
             frames.add(record)
+            if (record.actionBefore != null) liveSequences++
             pendingAction = null
             true
         } catch (e: Exception) {
@@ -291,7 +308,7 @@ object LearningRecorder {
     fun currentFrameCount(): Int = sessionFrameCount
 
     /** Nombre de séquences « avant action → après action » de la session. */
-    fun sequenceCount(): Int = frames.count { it.actionBefore != null }
+    fun sequenceCount(): Int = liveSequences
 
     /**
      * Zones distinctes touchées pendant la session en cours

@@ -2,6 +2,10 @@
 
 Refonte de l'interface et apprentissage plus rapide. Aucune nouvelle fonction IA ou jeu : c'est la même app, plus simple à utiliser.
 
+## v1.3.1 — correctif : plantage en pleine partie
+
+Yann a installé la v1.3.0, joué, l'app est montée à 40 % puis a planté : ConcurrentModificationException dans LearningRecorder.sequenceCount(). Cause : le voyant d'autonomie comptait les séquences en parcourant la liste des captures depuis l'écran principal, pendant que le fil de capture ajoutait des images à la même liste. Correctif : les séquences sont comptées au fur et à mesure dans un compteur atomique (liveSequences), plus aucun parcours de liste depuis un autre fil. sessionStartMillis passe aussi en @Volatile.
+
 ## v1.3.0 — liste complète : 79 personnages, avec miniatures
 
 Yann s'est aperçu qu'il manquait des personnages : sa collection affiche « Possédé(es) : 70/79 », la 1re vidéo n'en montrait que 52. Les 18 manquants (coût 3 : Radisette, Maître avocat, Prinçounet, Sœur Cerise, Bugloyave, Potibonbon ; coût 5 : Frérots orange, Grenadier, Pissenlion, Fantôrchidée, Cacahuètage, Pipistrelloux, Bardoignon, Dragardien, Carotier, Rosalier ; coût 8 : Roi citrouille, Tomatomiseur) sont ajoutés, capacités relevées sur le wiki plantsonfire.wiki (abilities-missing-18.md, valeurs de toutes les ★, à vérifier dans le jeu). La liste fait maintenant 79 personnages : 70 possédés + 9 non possédés, comme dans le jeu. Et chaque personnage a sa miniature dans l'écran « Mon deck », découpée des captures de la collection de Yann (CharacterThumbs.kt, images en base64 dans le code). Correction au passage : « Vireroultant » (et non Vireroulant).
